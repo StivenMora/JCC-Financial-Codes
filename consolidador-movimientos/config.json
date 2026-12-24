@@ -1,0 +1,13 @@
+{
+  "columnas": [
+    "tipo",
+    "fecha",
+    "detalle",
+    "comprobante",
+    "debitos",
+    "creditos",
+    "saldo"
+  ],
+  "patron_hoja": "Cuenta\\s*Nro\\.?\\s*(\\d+)",
+  "minimo_columnas": 5
+}

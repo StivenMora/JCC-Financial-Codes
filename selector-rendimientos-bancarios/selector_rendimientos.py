@@ -4,7 +4,11 @@ from tkinter import filedialog, messagebox, ttk
 import sys
 import re
 import ctypes
+import json
 from datetime import datetime
+from pathlib import Path
+
+CFG = json.loads(Path(__file__).with_name("config.json").read_text(encoding="utf-8"))
 
 # =============================
 # Ocultar consola en Windows
@@ -79,7 +83,7 @@ def extract_columns(df: pd.DataFrame, targets: list[str]) -> pd.DataFrame:
     data = {}
     print("\n📌 Mapeo de columnas detectadas:")
     for t in targets:
-        real = pick_first_match(df.columns, t)
+        real = pick_first_match(df.columns, CFG["columnas"][t])
         print(f" - {t} → {real}")
         data[t] = df[real] if real is not None else pd.Series([pd.NA] * len(df), index=df.index)
     out = pd.DataFrame(data, index=df.index)
@@ -182,8 +186,8 @@ class App:
         # Limpieza y columnas adicionales
         if "Nit" in sel.columns:
             sel["Nit"] = clean_nit_col(sel["Nit"])
-        sel["Concepto"] = sel[self.col_valor].apply(lambda x: 905 if float(x) > 0 else 906)
-        sel["Descripción"] = "RENDIMIENTOS BANCARIOS"
+        sel["Concepto"] = sel[self.col_valor].apply(lambda x: CFG["concepto_positivo"] if float(x) > 0 else CFG["concepto_negativo"])
+        sel["Descripción"] = CFG["descripcion"]
         sel[self.col_valor] = coerce_numeric(sel[self.col_valor]).abs()
 
         # Convertir Cod Fondo y Cod Banco a texto
@@ -241,14 +245,14 @@ def main():
         root.destroy()
         return
 
-    df = pd.read_excel(path, header=3)
+    df = pd.read_excel(path, header=CFG["fila_encabezado"] - 1)
     df.columns = [str(c).strip() for c in df.columns]
     df.columns = make_unique(df.columns)
 
     if 0 in df.index:
         df = df.drop(index=0).reset_index(drop=True)
 
-    col_fondo_real = pick_first_match(df.columns, "FONDO")
+    col_fondo_real = pick_first_match(df.columns, CFG["columnas"]["FONDO"])
     if col_fondo_real is None:
         messagebox.showerror("Error", "No se encontró la columna FONDO.")
         root.destroy()

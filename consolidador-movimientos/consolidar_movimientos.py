@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import pandas as pd
 import os
 import re
@@ -19,8 +22,9 @@ if not carpeta:
 # -----------------------------------------------------
 # Configuración
 # -----------------------------------------------------
-COLUMNAS_OBJETIVO = ["tipo", "fecha", "detalle", "comprobante", "debitos", "creditos", "saldo"]
-PATRON_CUENTA = re.compile(r"Cuenta\s*Nro\.?\s*(\d+)")
+CFG = json.loads(Path(__file__).with_name("config.json").read_text(encoding="utf-8"))
+COLUMNAS_OBJETIVO = CFG["columnas"]
+PATRON_CUENTA = re.compile(CFG["patron_hoja"])
 df_final = pd.DataFrame()
 
 def normalizar(texto):
@@ -73,7 +77,7 @@ for archivo in os.listdir(carpeta):
             print(f"✅ Encabezado detectado en fila {fila_encabezado} | columnas: {df.columns.tolist()}")
 
             cols_presentes = [c for c in COLUMNAS_OBJETIVO if c in df.columns]
-            if len(cols_presentes) < 5:
+            if len(cols_presentes) < CFG["minimo_columnas"]:
                 print(f"⚠️ Hoja '{hoja}' no tiene suficientes columnas válidas, se omite.")
                 continue
 

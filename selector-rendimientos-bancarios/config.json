@@ -1,0 +1,15 @@
+{
+  "fila_encabezado": 4,
+  "concepto_positivo": 905,
+  "concepto_negativo": 906,
+  "descripcion": "RENDIMIENTOS BANCARIOS",
+  "columnas": {
+    "FONDO": "FONDO",
+    "Nro. Cuenta Bancaria": "Nro. Cuenta Bancaria",
+    "Nit": "Nit",
+    "Entidad": "Entidad",
+    "Cod Fondo": "Cod Fondo",
+    "Cod Banco": "Cod Banco",
+    "Valor Rdmtos": "Valor Rdmtos"
+  }
+}

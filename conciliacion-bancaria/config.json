@@ -1,0 +1,21 @@
+{
+  "nombre_entidad": "FIDUCIARIA DEMO",
+  "banco_con_prefijo": 99,
+  "largo_prefijo": 3,
+  "contable": {
+    "cuenta": "Nro Cuenta",
+    "saldo": "Nuevo Saldo",
+    "columnas_movimiento": [
+      "Consignaciones",
+      "Notas Credito",
+      "Ingresos x Traslado",
+      "Egresos x Cheque",
+      "Cheques Entregados",
+      "Egresos x Traslado"
+    ]
+  },
+  "fiduciario": {
+    "cuenta": "# Cuenta",
+    "saldo": "Saldo"
+  }
+}

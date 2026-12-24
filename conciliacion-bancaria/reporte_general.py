@@ -18,6 +18,7 @@ SO recomendado: Windows 10/11
 
 import os
 import gzip
+import json
 import pandas as pd
 from io import StringIO
 import tkinter as tk
@@ -52,8 +53,11 @@ def hide_console():
 
 CARPETA_RECURSOS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "recursos")
 
-# Código de banco (ficticio) cuyas cuentas llegan con un prefijo de 3 caracteres
-BANCO_CON_PREFIJO = 99
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json"), encoding="utf-8") as _f:
+    CFG = json.load(_f)
+
+# Banco cuyas cuentas llegan con un prefijo que se debe recortar
+BANCO_CON_PREFIJO = CFG["banco_con_prefijo"]
 
 
 class BankingSystem:
@@ -203,7 +207,7 @@ class BankingSystem:
         title_frame.pack(side=tk.LEFT, expand=True)
 
         ttk.Label(title_frame,
-                  text="FIDUCIARIA DEMO",
+                  text=CFG["nombre_entidad"],
                   style='Header.TLabel',
                   background='#2c3e50',
                   foreground='white').pack(pady=5)
@@ -329,9 +333,10 @@ class BankingSystem:
         date_frame = ttk.Frame(form_frame, style='Content.TFrame')
         date_frame.grid(row=len(fields), column=0, sticky='ew', pady=15)
 
-        ttk.Label(date_frame,
-                  text="Filtrar por fecha:",
-                  style='Subheader.TLabel').pack(side=tk.LEFT)
+        self.usar_fechas = tk.BooleanVar(value=False)
+        ttk.Checkbutton(date_frame,
+                        text="Filtrar por fecha:",
+                        variable=self.usar_fechas).pack(side=tk.LEFT)
 
         # Calendario fecha inicial
         self.start_date = DateEntry(date_frame,
@@ -679,8 +684,8 @@ class BankingSystem:
             archivo_referencia = self.entry_reference.get() if self.entry_reference.get() else None
 
             # Fechas (opcionales)
-            fecha_inicio = self.start_date.get_date() if self.start_date.get() else None
-            fecha_fin = self.end_date.get_date() if self.end_date.get() else None
+            fecha_inicio = self.start_date.get_date() if self.usar_fechas.get() else None
+            fecha_fin = self.end_date.get_date() if self.usar_fechas.get() else None
 
             # 1) Ingesta/consolidación Multicash
             archivo_multicash = self.leer_archivos(directorios, output_folder)
@@ -846,7 +851,7 @@ class BankingSystem:
                                 df["CtaBancaria"] = df["CtaBancaria"].astype(str)
 
                                 # Regla de negocio específica: ClvBco==BANCO_CON_PREFIJO recorta prefijo de 3 chars
-                                df.loc[df['ClvBco'] == BANCO_CON_PREFIJO, 'CtaBancaria'] = df.loc[df['ClvBco'] == BANCO_CON_PREFIJO, 'CtaBancaria'].str[3:]
+                                df.loc[df['ClvBco'] == BANCO_CON_PREFIJO, 'CtaBancaria'] = df.loc[df['ClvBco'] == BANCO_CON_PREFIJO, 'CtaBancaria'].str[CFG['largo_prefijo']:]
 
                                 # Agregar cada fila del df a la bolsa general
                                 for _, row in df.iterrows():
@@ -932,12 +937,12 @@ class BankingSystem:
 
             # ---- Renombres a esquema común ----
             df_contable = df_contable.rename(columns={
-                'Nro Cuenta': 'Nro Cuenta',
-                'Nuevo Saldo': 'Nuevo Saldo'
+                CFG['contable']['cuenta']: 'Nro Cuenta',
+                CFG['contable']['saldo']: 'Nuevo Saldo'
             })
             df_fiduciario = df_fiduciario.rename(columns={
-                '# Cuenta': 'Nro Cuenta',
-                'Saldo': 'Nuevo Saldo'
+                CFG['fiduciario']['cuenta']: 'Nro Cuenta',
+                CFG['fiduciario']['saldo']: 'Nuevo Saldo'
             })
             df_multicash = df_multicash.rename(columns={
                 'CtaBancaria': 'Nro Cuenta',
@@ -947,25 +952,26 @@ class BankingSystem:
                 'FechaEfeMovimiento': 'FechaEfeMovimiento'
             })
 
-            # ---- Filtro de fecha (opcional) ----
-            # TODO: Este bloque reasigna a la variable local 'df'; se podría mejorar con una función que devuelva DF filtrado y re-asignar
-            if fecha_inicio and fecha_fin:
-                try:
-                    fecha_inicio = pd.to_datetime(fecha_inicio, dayfirst=True)
-                    fecha_fin = pd.to_datetime(fecha_fin, dayfirst=True)
+            # ---- Fecha Multicash (llega como AAAAMMDD) ----
+            df_multicash['FechaEfeMovimiento'] = pd.to_datetime(
+                df_multicash['FechaEfeMovimiento'].astype(str).str[:8],
+                format='%Y%m%d', errors='coerce')
 
-                    for df in [df_contable, df_fiduciario, df_multicash]:
-                        if 'FechaEfeMovimiento' in df.columns:
-                            df['FechaEfeMovimiento'] = pd.to_datetime(df['FechaEfeMovimiento'], dayfirst=True)
-                            df = df[(df['FechaEfeMovimiento'] >= fecha_inicio) & (df['FechaEfeMovimiento'] <= fecha_fin)]
-                except Exception as e:
-                    messagebox.showwarning("Advertencia", f"No se pudo filtrar por fecha: {str(e)}")
+            # ---- Filtro de fecha (opcional) ----
+            if fecha_inicio and fecha_fin:
+                inicio, fin = pd.to_datetime(fecha_inicio), pd.to_datetime(fecha_fin)
+
+                def filtrar(df):
+                    if 'FechaEfeMovimiento' not in df.columns:
+                        return df
+                    fechas = pd.to_datetime(df['FechaEfeMovimiento'], dayfirst=True)
+                    return df[fechas.between(inicio, fin)].copy()
+
+                df_contable, df_fiduciario, df_multicash = map(
+                    filtrar, (df_contable, df_fiduciario, df_multicash))
 
             # ---- Detección de movimientos ----
-            columnas_mov_contable = [
-                'Consignaciones', 'Notas Credito', 'Ingresos x Traslado',
-                'Egresos x Cheque', 'Cheques Entregados', 'Egresos x Traslado'
-            ]
+            columnas_mov_contable = CFG['contable']['columnas_movimiento']
 
             # Contable: 'Tiene_Movimientos' si alguna columna de movimiento ≠ 0
             df_mov_finan = df_contable.copy()

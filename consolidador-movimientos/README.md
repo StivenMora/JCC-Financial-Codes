@@ -17,3 +17,7 @@ Une en un solo Excel los movimientos de todos los libros de una carpeta.
 pip install -r requirements.txt
 python consolidar_movimientos.py
 ```
+
+## Configuración
+
+Edite `config.json` para adaptar parámetros y nombres de columnas a sus archivos, sin modificar el código.

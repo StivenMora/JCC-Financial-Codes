@@ -1,0 +1,15 @@
+{
+  "codigo_banco": 99,
+  "conceptos_positivos": [
+    901,
+    902
+  ],
+  "conceptos_negativos": [
+    903,
+    904
+  ],
+  "descripcion": "Rendimientos encargos del {dia} de {mes} del {anio}",
+  "columna_fecha": "Fecha",
+  "columna_nit": "nit",
+  "hojas_a_omitir": 1
+}

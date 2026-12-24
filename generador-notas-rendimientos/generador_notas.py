@@ -1,19 +1,18 @@
 """Genera notas contables a partir de un Excel de rendimientos externos.
 
-Versión de demostración: los códigos de banco y de concepto son ficticios.
+Los parámetros se definen en config.json (valores de ejemplo ficticios).
 """
 
+import json
 import re
 import tkinter as tk
 from datetime import datetime
+from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog
 
 import pandas as pd
 
-# Parámetros ficticios; cada entidad define los suyos.
-CODIGO_BANCO = 99
-CONCEPTOS_POSITIVOS = (901, 902)
-CONCEPTOS_NEGATIVOS = (903, 904)
+CFG = json.loads(Path(__file__).with_name("config.json").read_text(encoding="utf-8"))
 
 # Encabezados CODIGO-CUENTA, p. ej. "123-456" o "1001.0-2005.0"
 PATRON_PAR = re.compile(r"^\s*\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?\s*$")
@@ -38,8 +37,8 @@ def limpiar_codigo(valor):
 
 
 def formatear_descripcion(fecha):
-    return (f"Rendimientos encargos del {fecha.day} "
-            f"de {MESES[fecha.month - 1]} del {fecha.year}")
+    return CFG["descripcion"].format(
+        dia=fecha.day, mes=MESES[fecha.month - 1], anio=fecha.year)
 
 
 def columnas_de_referencia(encabezados):
@@ -49,21 +48,21 @@ def columnas_de_referencia(encabezados):
 
 
 def generar_registros(ruta, fecha_busqueda, fecha_nota):
-    """Recorre las hojas (omite la primera) y arma los registros contables."""
+    """Recorre las hojas (omite las portadas) y arma los registros contables."""
     descripcion = formatear_descripcion(fecha_nota)
     fecha_nota_str = fecha_nota.strftime("%Y%m%d")
     registros = []
 
     with pd.ExcelFile(ruta) as xls:
-        for hoja in xls.sheet_names[1:]:
+        for hoja in xls.sheet_names[CFG["hojas_a_omitir"]:]:
             df = pd.read_excel(xls, sheet_name=hoja)
             df.columns = [str(c).strip() for c in df.columns]
-            col_nit = next((c for c in df.columns if c.lower() == "nit"), None)
-            if df.empty or "Fecha" not in df.columns or col_nit is None:
+            col_nit = next((c for c in df.columns if c.lower() == CFG["columna_nit"].lower()), None)
+            if df.empty or CFG["columna_fecha"] not in df.columns or col_nit is None:
                 continue
 
             fechas = pd.to_datetime(
-                df["Fecha"], format="%d/%m/%Y", errors="coerce"
+                df[CFG["columna_fecha"]], format="%d/%m/%Y", errors="coerce"
             ).dt.normalize()
             columnas = columnas_de_referencia(df.columns)
 
@@ -77,11 +76,11 @@ def generar_registros(ruta, fecha_busqueda, fecha_nota):
                         continue
 
                     codigo, cuenta = map(limpiar_codigo, col.split("-"))
-                    conceptos = (CONCEPTOS_POSITIVOS if valor >= 0
-                                 else CONCEPTOS_NEGATIVOS)
+                    conceptos = CFG["conceptos_positivos" if valor >= 0
+                                    else "conceptos_negativos"]
                     for concepto in conceptos:
                         registros.append([
-                            CODIGO_BANCO, codigo, cuenta, descripcion,
+                            CFG["codigo_banco"], codigo, cuenta, descripcion,
                             concepto, fila[col_nit], fecha_nota_str,
                             abs(valor), 1, 1,
                         ])

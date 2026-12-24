@@ -1,0 +1,11 @@
+{
+  "homologacion_inversionistas": {
+    "FONDO DEMO CREDITO COLOMBIA": "FONDO DEMO CREDITO",
+    "FONDO DEMO LIBRANZAS I": "FONDO DEMO LIBRANZAS"
+  },
+  "homologacion_balance": {
+    "FIC DEMO CREDITO": "FONDO DEMO CREDITO",
+    "FIC DEMO LIBRANZAS I": "FONDO DEMO LIBRANZAS"
+  },
+  "fila_encabezado_inversionistas": 4
+}

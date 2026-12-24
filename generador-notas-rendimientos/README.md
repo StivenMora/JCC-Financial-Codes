@@ -26,3 +26,7 @@ Seleccione `datos_ejemplo.xlsx` e ingrese `15/01/2026` como fecha de búsqueda.
 ## Tecnologías
 
 Python, pandas, Tkinter, expresiones regulares.
+
+## Configuración
+
+Edite `config.json` para adaptar parámetros y nombres de columnas a sus archivos, sin modificar el código.

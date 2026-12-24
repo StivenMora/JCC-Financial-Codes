@@ -17,3 +17,7 @@ Aplicación de escritorio que concilia saldos entre extractos Multicash y dos si
 pip install -r requirements.txt
 python reporte_general.py
 ```
+
+## Configuración
+
+Edite `config.json` para adaptar parámetros y nombres de columnas a sus archivos, sin modificar el código.

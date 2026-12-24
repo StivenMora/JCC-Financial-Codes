@@ -18,3 +18,7 @@ Cruza saldos de inversionistas, subfondos y balance contable, y llena un libro d
 pip install -r requirements.txt
 python validar_aportes.py
 ```
+
+## Configuración
+
+Edite `config.json` para adaptar parámetros y nombres de columnas a sus archivos, sin modificar el código.

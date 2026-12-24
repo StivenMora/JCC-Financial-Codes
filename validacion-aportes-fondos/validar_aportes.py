@@ -2,6 +2,8 @@
 #  IMPORTACIONES Y CONFIGURACIÓN INICIAL
 # ============================================================
 
+import json
+from pathlib import Path
 import pandas as pd                     # Manejo de DataFrames
 import tkinter as tk                    # Creación de ventanas para selección de archivos
 from tkinter import filedialog, simpledialog
@@ -25,17 +27,13 @@ Este bloque importa todas las librerías necesarias para:
 #  CONFIGURACIONES DE HOJAS Y DICCIONARIOS DE HOMOLOGACIÓN
 # ============================================================
 
+CFG = json.loads(Path(__file__).with_name("config.json").read_text(encoding="utf-8"))
+
 # Diccionario para homologar nombres de fondos en ARCHIVOS DE INVERSIONISTAS
-REEMPLAZOS_INVERSIONISTAS = {
-    'FONDO DEMO CREDITO COLOMBIA': 'FONDO DEMO CREDITO',
-    'FONDO DEMO LIBRANZAS I': 'FONDO DEMO LIBRANZAS'
-}
+REEMPLAZOS_INVERSIONISTAS = CFG["homologacion_inversionistas"]
 
 # Diccionario para homologación en ARCHIVO DE BALANCE
-REEMPLAZOS_BALANCE = {
-    'FIC DEMO CREDITO': 'FONDO DEMO CREDITO',
-    'FIC DEMO LIBRANZAS I': 'FONDO DEMO LIBRANZAS'
-}
+REEMPLAZOS_BALANCE = CFG["homologacion_balance"]
 
 """
 Este bloque define:
@@ -134,7 +132,7 @@ try:
 
     # Leer cada archivo temporal y concatenarlo
     df_unido = pd.concat(
-        [pd.read_excel(f, engine="openpyxl", header=3) for f in temp_files],
+        [pd.read_excel(f, engine="openpyxl", header=CFG["fila_encabezado_inversionistas"] - 1) for f in temp_files],
         ignore_index=True
     )
 

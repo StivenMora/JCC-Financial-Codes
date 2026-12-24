@@ -18,3 +18,7 @@ Prepara el archivo de notas contables de rendimientos a partir de un Excel por f
 pip install -r requirements.txt
 python selector_rendimientos.py
 ```
+
+## Configuración
+
+Edite `config.json` para adaptar parámetros y nombres de columnas a sus archivos, sin modificar el código.
